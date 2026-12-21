@@ -1,5 +1,5 @@
 // Looks books up on Open Library (free, no account needed) to add covers, genres and missing data.
-// Runs in the user's own browser; results are cached on their device so each book is only looked up once.
+// Runs in the user's own browser; raw results are cached on their device so each book is only looked up once.
 import { load, save } from './storage.js';
 import { guessGenre } from './genres.js';
 
@@ -19,8 +19,8 @@ async function search(params) {
   return (await res.json()).docs?.[0] || null;
 }
 
-// Cover options, best first: the user's exact edition (ISBN) → editions with the same title
-// → English editions → the work's default cover. The UI steps to the next one if an image is missing.
+// Cover options, best first: the exact edition (ISBN) → editions with the same title
+// → English editions → the work's default cover.
 async function coverCandidates(book, doc) {
   const urls = [book.isbn13, book.isbn10].filter(Boolean).map(coverByIsbn);
   if (doc?.key) {
@@ -67,42 +67,47 @@ async function lookup(book) {
   return result;
 }
 
-// Applies a lookup result plus anything the user corrected by hand.
-export function applyEnrichment(book, r) {
-  if (r) {
-    book.subjects = r.subjects;
-    book.covers = r.covers;
-    if (!book.pages && r.pages) {
-      book.pages = r.pages;
-      book.filled.pages = true;
-    }
-    if (book.originalYear == null && r.firstYear) {
-      book.originalYear = r.firstYear;
-      book.filled.originalYear = true;
-    }
+// Adds a lookup result to a book without overwriting anything the user typed in.
+function applyLookup(book, r) {
+  book.lookedUp = true;
+  if (!r) {
+    if (book.source.genre !== 'you') book.genre = 'Unknown';
+    return;
   }
-  book.genre = load('genre:' + book.id) || guessGenre(book.subjects);
-  book.coverIdx = load('cover:' + book.id) ?? 0;
+  book.subjects = r.subjects;
+  book.covers = r.covers;
+  if (!book.pages && r.pages) {
+    book.pages = r.pages;
+    book.source.pages = 'openlibrary';
+  }
+  if (book.originalYear == null && r.firstYear) {
+    book.originalYear = r.firstYear;
+    book.source.originalYear = 'openlibrary';
+  }
+  if (book.source.genre !== 'you') {
+    book.genre = guessGenre(book.subjects);
+    book.source.genre = book.genre === 'Unknown' ? null : 'openlibrary';
+  }
 }
 
-// Looks up all books, 3 at a time to be polite to Open Library. onProgress(done, total) after each.
+// Looks up every book not looked up yet, 3 at a time to be polite to Open Library.
 export async function enrichBooks(books, onProgress, shouldStop = () => false) {
-  const queue = [...books];
+  const todo = books.filter((b) => !b.lookedUp);
+  const queue = [...todo];
   let done = 0;
   async function worker() {
     while (queue.length && !shouldStop()) {
       const book = queue.shift();
       let r = null;
+      let failed = false;
       try {
         r = await lookup(book);
       } catch {
-        /* offline or rate-limited: keep the Goodreads data */
+        failed = true; // offline or rate-limited: try again next time
       }
-      applyEnrichment(book, r);
-      onProgress?.(++done, books.length);
+      if (!failed) applyLookup(book, r);
+      onProgress?.(++done, todo.length);
     }
   }
   await Promise.all([worker(), worker(), worker()]);
-  // Books skipped because the user pressed "skip" still get a genre from any cached data.
-  books.filter((b) => !b.genre).forEach((b) => applyEnrichment(b, load(CACHE_VERSION + b.id)));
 }

@@ -1,6 +1,6 @@
 # Reading Wrapped
 
-A "Spotify Wrapped" for your books, built from a Goodreads export. It runs in the browser, so friends and family just open a link. It also works when added to the iPhone Home Screen.
+A "Spotify Wrapped" for your books from the last 12 months, built from a Goodreads export. It runs in the browser, so friends and family just open a link. It also works when added to the iPhone Home Screen.
 
 ## Run it on your computer
 
@@ -30,7 +30,10 @@ The link is `https://<your-github-username>.github.io/reading-wrapped/`.
 | `src/genres.js` | Turns Open Library's subject tags into genres |
 | `src/stats.js` | Calculates the year's numbers |
 | `src/stories.js` | The tap-through Wrapped cards |
-| `src/review.js` | "Check my books": fix covers and genres |
+| `src/library.js` | The saved library, the 12-month window, what's missing, backups |
+| `src/review.js` | Review step: fill in missing data, pick covers (or none), fix genres |
+| `src/ranking.js` | Ultimate ranking logic (ratings, then head-to-head for ties) |
+| `src/rankui.js` | Ultimate ranking screens |
 | `src/covers.js` | Shows covers, with fallbacks when one is missing |
 | `src/main.js` | Start-up and screens |
 | `src/style.css` | All styling |

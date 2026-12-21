@@ -1,10 +1,11 @@
 // The "Wrapped" experience: full-screen cards you tap through, like Instagram stories.
-import { coverHTML, esc } from './covers.js';
+import { coverHTML, esc, cleanTitle } from './covers.js';
+import { rankableGenres } from './ranking.js';
+import { readDate } from './library.js';
 
 const fmt = (n) => Math.round(n).toLocaleString('en-GB');
 const plural = (n, word) => `${fmt(n)} ${word}${n === 1 ? '' : 's'}`;
-const stars = (r) => (Number.isInteger(r) ? r : r.toFixed(2));
-const cleanTitle = (t) => t.replace(/\s*\(.*?\)\s*$/, '');
+const stars = (r) => +r.toFixed(2);
 
 function list(names) {
   return names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names.at(-1);
@@ -18,13 +19,14 @@ function buildCards(s) {
   add(
     'sunset',
     `<p class="kicker">Reading Wrapped</p>
-     <h1 class="huge">Your ${s.year}<br>in books</h1>
+     <h1 class="huge">Your year<br>in books</h1>
+     <p class="sub">${esc(s.period.label)}</p>
      <p class="hint">Tap to begin →</p>`
   );
 
   add(
     'violet',
-    `<p class="kicker">This year you finished</p>
+    `<p class="kicker">In the last 12 months you finished</p>
      <div class="big-number">${fmt(s.count)}</div>
      <p class="lead">books</p>
      ${s.pages ? `<p class="sub">That's <b>${fmt(s.pages)} pages</b>${s.unknownPages ? '*' : ''} – about <b>${fmt(s.pagesPerDay)} a day</b>.</p>` : ''}
@@ -42,7 +44,7 @@ function buildCards(s) {
          .map(
            (m) => `<div class="bar ${m === s.biggestMonth ? 'is-max' : ''}">
               <span class="bar-fill" style="--h:${max ? (m.count / max) * 100 : 0}%"></span>
-              <span class="bar-label">${m.name[0]}</span></div>`
+              <span class="bar-label">${m.short}</span></div>`
          )
          .join('')}</div>`
     );
@@ -59,6 +61,23 @@ function buildCards(s) {
          .slice(1, 5)
          .map((g) => `<li><span>${esc(g.name)}</span><span>${g.count}</span></li>`)
          .join('')}</ol>`
+    );
+  }
+
+  const ranked = rankableGenres(s.books);
+  const favourites = ranked.filter((g) => g.favourite);
+  if (favourites.length) {
+    add(
+      'amber',
+      `<p class="kicker">The Ultimate Ranking</p>
+       <h2 class="title">Your favourites</h2>
+       <ul class="favourites">${favourites
+         .slice(0, 6)
+         .map(
+           (g) => `<li>${coverHTML(g.favourite, 'mini')}<span><em>${esc(g.genre)}</em><b>${esc(cleanTitle(g.favourite.title))}</b></span></li>`
+         )
+         .join('')}</ul>
+       ${favourites.length < ranked.length ? `<p class="footnote">${ranked.length - favourites.length} more genre${ranked.length - favourites.length === 1 ? '' : 's'} still to decide in the Ultimate Ranking.</p>` : ''}`
     );
   }
 
@@ -100,7 +119,7 @@ function buildCards(s) {
          <div>${coverHTML(s.oldest, 'small')}<p><b>${yr(s.oldest.originalYear)}</b><br>${esc(cleanTitle(s.oldest.title))}</p></div>
          <div>${coverHTML(s.newest, 'small')}<p><b>${yr(s.newest.originalYear)}</b><br>${esc(cleanTitle(s.newest.title))}</p></div>
        </div>
-       ${s.newThisYear ? `<p class="footnote">${plural(s.newThisYear, 'book')} came out this year.</p>` : ''}`
+       ${s.newlyPublished ? `<p class="footnote">${plural(s.newlyPublished, 'book')} first came out in ${s.period.start.getFullYear()} or later.</p>` : ''}`
     );
   }
 
@@ -129,7 +148,7 @@ function buildCards(s) {
   }
 
   if (s.busiestDay.length > 1) {
-    const day = s.busiestDay[0].dateRead.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+    const day = readDate(s.busiestDay[0]).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
     add(
       'teal',
       `<p class="kicker">Binge alert</p>
@@ -150,7 +169,7 @@ function buildCards(s) {
 
   add(
     'summary',
-    `<p class="kicker">${s.year} in books</p>
+    `<p class="kicker">My year in books · ${esc(s.period.label)}</p>
      <div class="summary-grid">${s.books.map((b) => coverHTML(b, 'tiny')).join('')}</div>
      <div class="summary-stats">
        <div><b>${fmt(s.count)}</b><span>books</span></div>

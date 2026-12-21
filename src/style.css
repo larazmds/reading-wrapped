@@ -204,3 +204,79 @@ select { background: #2d2938; border: 1px solid #3c3649; border-radius: 8px; pad
 .summary-stats div { background: rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; }
 .summary-stats b { font-size: 1.3rem; }
 .summary-stats span { font-size: 0.8rem; opacity: 0.7; }
+
+/* ---------- Review step ---------- */
+.review { max-width: 1100px; padding-bottom: 110px; }
+.review-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 18px; }
+.review-head h1 { margin: 4px 0 6px; }
+.review-head p.muted { max-width: 560px; margin: 0; }
+.tabs { display: flex; background: var(--panel); border-radius: 999px; padding: 4px; }
+.tabs button { background: none; border: 0; padding: 8px 14px; border-radius: 999px; cursor: pointer; color: var(--muted); font-weight: 600; }
+.tabs button.active { background: #2d2938; color: var(--ink); }
+.review-list { display: flex; flex-direction: column; gap: 14px; }
+.review-row { display: grid; grid-template-columns: 96px 1fr; gap: 18px; background: var(--panel); border-radius: 14px; padding: 16px; border-left: 4px solid #ff8a5c; }
+.review-row.complete { border-left-color: var(--ok); }
+.review-cover { width: 96px; align-self: start; }
+.review-title h3 { margin: 0; font-size: 1.05rem; }
+.review-title p { margin: 2px 0 8px; font-size: 0.85rem; }
+.missing-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 0.75rem; padding: 3px 9px; border-radius: 999px; font-weight: 600; }
+.chip.warn { background: rgba(255, 138, 92, 0.16); color: #ffad8a; }
+.chip.ok { background: rgba(123, 216, 143, 0.15); color: var(--ok); }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 14px; margin: 14px 0; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--muted); }
+.field em { font-style: normal; color: var(--ok); opacity: 0.85; font-size: 0.72rem; min-height: 1.1em; }
+.field span { white-space: nowrap; }
+.field input, .field select { margin: 0; width: 100%; background: #2d2938; border: 1px solid #3c3649; border-radius: 8px; padding: 7px 9px; color: var(--ink); }
+.field .is-missing { border-color: #ff8a5c; background: rgba(255, 138, 92, 0.08); }
+.cover-picker { display: flex; flex-direction: column; gap: 6px; }
+.thumbs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.thumb { flex: 0 0 auto; width: 52px; aspect-ratio: 2 / 3; padding: 0; border: 2px solid transparent; border-radius: 6px; overflow: hidden; background: #2d2938; cursor: pointer; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb.none { font-size: 0.68rem; color: var(--muted); line-height: 1.1; padding: 4px; }
+.thumb.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(255, 122, 89, 0.35); }
+.sticky-bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 20px max(14px, env(safe-area-inset-bottom)); background: rgba(20, 18, 26, 0.94); backdrop-filter: blur(8px); border-top: 1px solid #2d2938; }
+.empty { background: var(--panel); border-radius: 14px; padding: 28px; text-align: center; color: var(--muted); }
+@media (max-width: 560px) {
+  .review-row { grid-template-columns: 64px 1fr; gap: 12px; padding: 12px; }
+  .review-cover { width: 64px; }
+  .fields { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---------- Home ---------- */
+.home-links { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.badge { display: inline-block; min-width: 1.4em; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: var(--accent); color: #1a1010; font-size: 0.8rem; }
+
+/* ---------- Ultimate ranking ---------- */
+.genre-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-top: 20px; }
+.genre-card { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; text-align: left; background: var(--panel); border: 0; border-radius: 14px; padding: 12px; cursor: pointer; }
+.genre-card:hover { background: #262230; }
+.genre-text { display: flex; flex-direction: column; gap: 2px; font-size: 0.85rem; }
+.genre-text b { font-size: 1.05rem; }
+.cover-q { display: flex; align-items: center; justify-content: center; font-size: 1.6rem; color: var(--muted); }
+.status { font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+.status.ok { background: rgba(123, 216, 143, 0.15); color: var(--ok); }
+.status.warn { background: rgba(255, 138, 92, 0.16); color: #ffad8a; }
+.duel { text-align: center; }
+.duel-pair { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 24px 0; }
+.duel-choice { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(42vw, 230px); background: var(--panel); border: 2px solid transparent; border-radius: 16px; padding: 14px; cursor: pointer; transition: transform 0.15s, border-color 0.15s; }
+.duel-choice:hover { border-color: var(--accent); transform: translateY(-3px); }
+.duel-cover { width: 100%; }
+.duel-choice b { font-size: 0.95rem; }
+.duel-choice .muted { font-size: 0.8rem; }
+.vs { font-weight: 900; color: var(--muted); }
+.ranked { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; max-width: 640px; }
+.ranked li { display: grid; grid-template-columns: 34px 52px 1fr; gap: 14px; align-items: center; background: var(--panel); border-radius: 12px; padding: 10px 14px; }
+.ranked li.first { outline: 2px solid var(--accent); }
+.ranked .cover.small { width: 52px; }
+.rank { font-size: 1.4rem; font-weight: 900; color: var(--muted); text-align: center; }
+.ranked li.first .rank { color: var(--accent); }
+
+/* Favourites card */
+.favourites { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 10px; }
+.favourites li { display: flex; gap: 12px; align-items: center; }
+.favourites em { display: block; font-style: normal; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }
+.favourites b { font-size: 1rem; line-height: 1.2; }
+.cover.mini { width: 40px; }
+
+.page > .link-button:first-child { padding: 0; margin-bottom: 18px; }

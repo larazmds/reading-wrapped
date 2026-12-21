@@ -1,32 +1,26 @@
-// Crunches one year of books into the numbers the story cards show.
+// Crunches the books from the last 12 months into the numbers the story cards show.
+import { inPeriod, readDate } from './library.js';
 
-const MONTHS = Array.from({ length: 12 }, (_, i) =>
-  new Date(2000, i, 1).toLocaleString('en-GB', { month: 'long' })
-);
-
-function formatOf(binding) {
-  const b = binding.toLowerCase();
-  if (/audio|audible/.test(b)) return 'Audio';
-  if (/kindle|ebook|e-book|nook|digital/.test(b)) return 'Ebook';
-  return 'Print';
-}
-
-export function computeStats(allBooks, year) {
-  const books = allBooks.filter((b) => b.year === year).sort((a, b) => a.dateRead - b.dateRead);
+export function computeStats(allBooks, period) {
+  const books = allBooks.filter((b) => inPeriod(b, period)).sort((a, b) => readDate(a) - readDate(b));
   const withPages = books.filter((b) => b.pages);
   const pages = withPages.reduce((t, b) => t + b.pages, 0);
+  const days = Math.round((period.end - period.start) / 86400000) + 1;
 
-  // Pages per day: whole year for past years, up to today for the current one.
-  const now = new Date();
-  const start = new Date(year, 0, 1);
-  const end = year === now.getFullYear() ? now : new Date(year, 11, 31);
-  const days = Math.max(1, Math.round((end - start) / 86400000) + 1);
-
-  // Months
-  const months = MONTHS.map((name, i) => {
-    const list = books.filter((b) => b.dateRead.getMonth() === i);
-    return { name, count: list.length, pages: list.reduce((t, b) => t + (b.pages || 0), 0) };
-  });
+  // Months in the window, oldest first (the first and last can be partial months)
+  const months = [];
+  for (let d = new Date(period.start.getFullYear(), period.start.getMonth(), 1); d <= period.end; d.setMonth(d.getMonth() + 1)) {
+    const list = books.filter((b) => {
+      const r = readDate(b);
+      return r.getFullYear() === d.getFullYear() && r.getMonth() === d.getMonth();
+    });
+    months.push({
+      name: d.toLocaleString('en-GB', { month: 'long', year: 'numeric' }),
+      short: d.toLocaleString('en-GB', { month: 'narrow' }),
+      count: list.length,
+      pages: list.reduce((t, b) => t + (b.pages || 0), 0),
+    });
+  }
   const biggestMonth = [...months].sort((a, b) => b.count - a.count || b.pages - a.pages)[0];
 
   // Authors
@@ -38,7 +32,7 @@ export function computeStats(allBooks, year) {
   const maxCount = topAuthors[0]?.books.length || 0;
   const favouriteAuthors = maxCount > 1 ? topAuthors.filter((a) => a.books.length === maxCount) : [];
 
-  // Genres (only once Open Library has been asked)
+  // Genres
   const genreCounts = {};
   books.forEach((b) => b.genre && b.genre !== 'Unknown' && (genreCounts[b.genre] = (genreCounts[b.genre] || 0) + 1));
   const genres = Object.entries(genreCounts)
@@ -50,31 +44,25 @@ export function computeStats(allBooks, year) {
 
   // Publication years
   const dated = books.filter((b) => b.originalYear != null).sort((a, b) => a.originalYear - b.originalYear);
-  const newThisYear = books.filter((b) => b.originalYear === year).length;
+  const newlyPublished = books.filter((b) => b.originalYear >= period.start.getFullYear()).length;
 
   // Ratings
   const rated = books.filter((b) => b.rating);
   const avgRating = rated.length ? rated.reduce((t, b) => t + b.rating, 0) / rated.length : null;
-  const topRated = rated.filter((b) => b.rating === Math.max(...rated.map((x) => x.rating)));
+  const best = rated.length ? Math.max(...rated.map((x) => x.rating)) : null;
+  const topRated = rated.filter((b) => b.rating === best);
 
   // Formats
   const formats = {};
-  books.forEach((b) => {
-    const f = formatOf(b.binding);
-    formats[f] = (formats[f] || 0) + 1;
-  });
+  books.forEach((b) => b.format && (formats[b.format] = (formats[b.format] || 0) + 1));
 
-  // Busiest single day and longest gap between finishes
+  // Busiest single day
   const byDay = {};
-  books.forEach((b) => (byDay[b.dateRead.toDateString()] ||= []).push(b));
+  books.forEach((b) => (byDay[b.dateRead] ||= []).push(b));
   const busiestDay = Object.values(byDay).sort((a, b) => b.length - a.length)[0] || [];
-  let longestGap = 0;
-  for (let i = 1; i < books.length; i++) {
-    longestGap = Math.max(longestGap, Math.round((books[i].dateRead - books[i - 1].dateRead) / 86400000));
-  }
 
   return {
-    year,
+    period,
     books,
     count: books.length,
     pages,
@@ -88,13 +76,11 @@ export function computeStats(allBooks, year) {
     shortest: byLength.length > 1 ? byLength[byLength.length - 1] : null,
     oldest: dated[0] || null,
     newest: dated[dated.length - 1] || null,
-    newThisYear,
+    newlyPublished,
     avgRating,
-    rated: rated.length,
     topRated,
     formats,
     busiestDay,
-    longestGap,
     extraNames: books.filter((b) => b.extraNames).length,
   };
 }
